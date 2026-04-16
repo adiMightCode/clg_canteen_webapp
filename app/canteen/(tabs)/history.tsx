@@ -4,6 +4,7 @@ import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
 import { db } from '../../../firebaseConfig';
 import CanteenOrderCard from '../../../components/CanteenOrderCard';
 import { Ionicons } from '@expo/vector-icons';
+import { COLORS, TYPOGRAPHY } from '../../../constants/theme';
 
 interface OrderData {
   id: string;
@@ -11,11 +12,15 @@ interface OrderData {
   items: any[];
   totalAmount: number;
   status: string;
-  timestamp: any;
   type: string;
   roomNumber?: string;
   userName?: string;
   userRole?: string;
+  paymentStatus?: string;
+  deliveryMode?: string;
+  campus?: string;
+  paymentDecision?: 'paid' | 'unpaid' | null;
+  paidAt?: any;
 }
 
 export default function CanteenHistoryScreen() {
@@ -35,7 +40,12 @@ export default function CanteenHistoryScreen() {
       
       snapshot.forEach((doc) => {
         const data = doc.data();
+        // History shows finished items AND 'ready' items ONLY AFTER a payment decision is made!
         if (historyStatuses.includes(data.status)) {
+          if (data.status === 'ready' && data.paymentDecision == null) {
+            // Still in Dashboard deciding Payment
+            return;
+          }
           ordersList.push({
             id: doc.id,
             userId: data.userId || 'unknown',
@@ -46,7 +56,12 @@ export default function CanteenHistoryScreen() {
             type: data.type || 'dine-in',
             roomNumber: data.roomNumber,
             userName: data.userName,
-            userRole: data.userRole
+            userRole: data.userRole,
+            paymentStatus: data.paymentStatus || 'pending',
+            deliveryMode: data.deliveryMode,
+            campus: data.campus,
+            paymentDecision: data.paymentDecision || null,
+            paidAt: data.paidAt || null
           });
         }
       });
@@ -59,6 +74,19 @@ export default function CanteenHistoryScreen() {
 
     return () => unsubscribe();
   }, []);
+
+  const handleSettlePayment = async (orderId: string) => {
+    try {
+      const { doc, updateDoc } = await import('firebase/firestore');
+      const orderRef = doc(db, 'orders', orderId);
+      await updateDoc(orderRef, { 
+        paymentStatus: 'paid',
+        paidAt: new Date()
+      });
+    } catch (error) {
+      console.error("Error settling payment:", error);
+    }
+  };
 
   if (loading) {
     return (
@@ -80,6 +108,8 @@ export default function CanteenHistoryScreen() {
   return (
     <View style={styles.container}>
       <FlatList
+        bounces={true}
+        overScrollMode="always"
         data={orders}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
@@ -95,9 +125,15 @@ export default function CanteenHistoryScreen() {
             roomNumber={item.roomNumber}
             userName={item.userName}
             userRole={item.userRole}
+            paymentStatus={item.paymentStatus}
+            deliveryMode={item.deliveryMode}
+            campus={item.campus}
+            paymentDecision={item.paymentDecision}
+            paidAt={item.paidAt}
             onAccept={() => {}}    // Disabled in History
             onDecline={() => {}}   // Disabled in History
             onReady={() => {}}     // Disabled in History
+            onSettlePayment={handleSettlePayment}
           />
         )}
       />
@@ -108,7 +144,7 @@ export default function CanteenHistoryScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: COLORS.background,
   },
   center: {
     flex: 1,
@@ -127,7 +163,8 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 18,
-    color: '#757575',
+    color: COLORS.textLight,
     marginTop: 15,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
 });

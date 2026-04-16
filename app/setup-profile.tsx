@@ -3,12 +3,16 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator,
 import { useAuth } from '../context/AuthContext';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
+import { useRouter } from 'expo-router';
+import AnimatedButton from '../components/AnimatedButton';
+import { COLORS, RADIUS, TYPOGRAPHY } from '../constants/theme';
 
 export default function SetupProfile() {
   const { user } = useAuth();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const router = useRouter();
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -23,7 +27,7 @@ export default function SetupProfile() {
         name: name.trim(),
         phone: phone.trim()
       });
-      // AuthContext cleanly captures this ping and immediately boots the user intelligently globally!
+      router.replace('/');
     } catch (error) {
       console.error("Profile save error:", error);
       Alert.alert('Error', 'Failed to save profile. Please try again.');
@@ -61,17 +65,12 @@ export default function SetupProfile() {
         />
       </View>
 
-      <TouchableOpacity 
-        style={[styles.saveButton, isSubmitting && styles.saveButtonDisabled]}
-        onPress={handleSave}
-        disabled={isSubmitting}
-      >
-        {isSubmitting ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.saveButtonText}>Complete Setup</Text>
-        )}
-      </TouchableOpacity>
+      <AnimatedButton 
+        title="Complete Setup" 
+        onPress={handleSave} 
+        loading={isSubmitting} 
+        style={{ marginTop: 12 }}
+      />
     </View>
   );
 }
@@ -80,19 +79,21 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 24,
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.background,
     justifyContent: 'center',
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#333',
+    fontSize: 32,
+    fontWeight: '800',
+    color: COLORS.dark,
     marginBottom: 8,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   subtitle: {
     fontSize: 16,
-    color: '#666',
+    color: COLORS.textLight,
     marginBottom: 32,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   formGroup: {
     marginBottom: 20,
@@ -100,33 +101,18 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
+    color: COLORS.text,
     marginBottom: 8,
   },
   required: {
-    color: '#F44336',
+    color: COLORS.danger,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 8,
-    padding: 14,
-    fontSize: 16,
-    backgroundColor: '#F9F9F9',
-  },
-  saveButton: {
-    backgroundColor: '#FF5722',
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.input,
     padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 12,
-  },
-  saveButtonDisabled: {
-    backgroundColor: '#FFAB91',
-  },
-  saveButtonText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 16,
+    backgroundColor: COLORS.white,
   },
 });

@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import AnimatedCard from './AnimatedCard';
+import { COLORS, TYPOGRAPHY } from '../constants/theme';
 
 interface MenuItemProps {
   id: string;
@@ -14,7 +16,7 @@ interface MenuItemProps {
 
 export default function MenuItem({ name, price, imageUrl, quantity = 0, onAdd, onRemove }: MenuItemProps) {
   return (
-    <View style={styles.container}>
+    <AnimatedCard style={styles.container}>
       {imageUrl ? (
         <Image source={{ uri: imageUrl }} style={styles.image} />
       ) : (
@@ -43,7 +45,7 @@ export default function MenuItem({ name, price, imageUrl, quantity = 0, onAdd, o
           </TouchableOpacity>
         )}
       </View>
-    </View>
+    </AnimatedCard>
   );
 }
 
@@ -53,13 +55,6 @@ const styles = StyleSheet.create({
     padding: 15,
     marginHorizontal: 15,
     marginVertical: 8,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
     alignItems: 'center',
   },
   image: {
@@ -84,11 +79,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     marginBottom: 4,
-    color: '#333',
+    color: COLORS.text,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   price: {
     fontSize: 14,
-    color: '#FF5722',
+    color: COLORS.primary,
     fontWeight: '600',
   },
   controls: {
@@ -97,10 +93,10 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   controlButton: {
-    backgroundColor: '#FF5722',
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    backgroundColor: COLORS.primary,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -110,14 +106,14 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   addButton: {
-    borderWidth: 1,
-    borderColor: '#FF5722',
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
     paddingHorizontal: 16,
     paddingVertical: 6,
     borderRadius: 20,
   },
   addButtonText: {
-    color: '#FF5722',
+    color: COLORS.primary,
     fontWeight: 'bold',
   },
 });

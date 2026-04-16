@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Button, StyleSheet, Alert, TouchableOpacity } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Alert, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { registerUser } from '../services/authService';
+import AnimatedButton from '../components/AnimatedButton';
+import { COLORS, RADIUS, TYPOGRAPHY } from '../constants/theme';
 
 export default function SignUp() {
   const [email, setEmail] = useState('');
@@ -35,7 +37,7 @@ export default function SignUp() {
 
     try {
       await registerUser(email, password, role);
-      // AuthContext will handle navigation on success
+      router.replace('/');
     } catch (error: any) {
       let message = error.message;
       if (error.code === 'auth/email-already-in-use') {
@@ -101,7 +103,7 @@ export default function SignUp() {
         ))}
       </View>
 
-      <Button title="Sign Up" onPress={handleSignUp} />
+      <AnimatedButton title="Sign Up" onPress={handleSignUp} />
 
       <View style={styles.loginLinkContainer}>
         <Text>Already have an account? </Text>
@@ -118,78 +120,86 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 20,
     justifyContent: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.background,
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 20,
+    fontSize: 28,
+    fontWeight: '800',
+    marginBottom: 30,
     textAlign: 'center',
+    color: COLORS.dark,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   label: {
     fontSize: 16,
     marginBottom: 10,
     fontWeight: 'bold',
+    color: COLORS.text,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    padding: 12,
-    marginBottom: 15,
-    borderRadius: 8,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.white,
+    padding: 16,
+    marginBottom: 16,
+    borderRadius: RADIUS.input,
+    fontSize: 16,
   },
   passwordContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#ccc',
-    paddingHorizontal: 12,
-    marginBottom: 15,
-    borderRadius: 8,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.white,
+    paddingHorizontal: 16,
+    marginBottom: 16,
+    borderRadius: RADIUS.input,
   },
   passwordInput: {
     flex: 1,
-    paddingVertical: 12,
+    paddingVertical: 16,
+    fontSize: 16,
   },
   toggleButton: {
     padding: 10,
   },
   toggleText: {
-    color: '#007BFF',
+    color: COLORS.primary,
     fontWeight: 'bold',
   },
   roleContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 20,
+    marginBottom: 24,
   },
   roleButton: {
     flex: 1,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
+    padding: 12,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.input,
     marginHorizontal: 5,
     alignItems: 'center',
+    backgroundColor: COLORS.white,
   },
   roleButtonActive: {
-    backgroundColor: '#007BFF',
-    borderColor: '#007BFF',
+    backgroundColor: COLORS.secondary,
+    borderColor: COLORS.secondary,
   },
   roleText: {
-    color: '#333',
+    color: COLORS.text,
     fontWeight: 'bold',
   },
   roleTextActive: {
-    color: '#fff',
+    color: COLORS.white,
   },
   loginLinkContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 20,
+    marginTop: 24,
   },
   loginLink: {
-    color: '#007BFF',
+    color: COLORS.primary,
     fontWeight: 'bold',
   },
 });

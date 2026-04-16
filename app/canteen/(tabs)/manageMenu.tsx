@@ -6,6 +6,8 @@ import {
 import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../../firebaseConfig';
 import { Ionicons } from '@expo/vector-icons';
+import AnimatedButton from '../../../components/AnimatedButton';
+import { COLORS, RADIUS, SHADOWS, TYPOGRAPHY } from '../../../constants/theme';
 
 interface MenuData {
   id: string;
@@ -208,13 +210,15 @@ export default function ManageMenuScreen() {
           style={styles.headerAddButton}
           onPress={() => setModalVisible(true)}
         >
-          <Ionicons name="add" size={20} color="#fff" />
+          <Ionicons name="add" size={20} color={COLORS.white} />
           <Text style={styles.headerAddButtonText}>Add New</Text>
         </TouchableOpacity>
       </View>
 
       {/* List */}
       <FlatList
+        bounces={true}
+        overScrollMode="always"
         data={menuItems}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
@@ -289,17 +293,12 @@ export default function ManageMenuScreen() {
               </View>
             </ScrollView>
 
-            <TouchableOpacity 
-              style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]}
-              onPress={handleSaveItem}
+            <AnimatedButton 
+              title={editingItemId ? 'Save Changes' : 'Save Item'} 
+              onPress={handleSaveItem} 
+              loading={isSubmitting} 
               disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.submitButtonText}>{editingItemId ? 'Save Changes' : 'Save Item'}</Text>
-              )}
-            </TouchableOpacity>
+            />
           </View>
         </View>
       </Modal>
@@ -309,57 +308,53 @@ export default function ManageMenuScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F5F5F5' },
+  container: { flex: 1, backgroundColor: COLORS.background },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: {
     padding: 15,
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.white,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: COLORS.border,
   },
-  headerTitle: { fontSize: 18, fontWeight: 'bold', color: '#333' },
+  headerTitle: { fontSize: 18, fontWeight: 'bold', color: COLORS.text, fontFamily: TYPOGRAPHY.fontFamily },
   headerAddButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FF5722',
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 15,
     paddingVertical: 8,
-    borderRadius: 8,
+    borderRadius: RADIUS.input,
   },
-  headerAddButtonText: { color: '#fff', fontWeight: 'bold', marginLeft: 4 },
+  headerAddButtonText: { color: COLORS.white, fontWeight: 'bold', marginLeft: 4 },
   listContent: { padding: 15, paddingBottom: 100 },
   emptyContainer: { alignItems: 'center', marginTop: 50 },
-  emptyText: { color: '#757575', fontSize: 16, marginTop: 10 },
+  emptyText: { color: COLORS.textLight, fontSize: 16, marginTop: 10, fontFamily: TYPOGRAPHY.fontFamily },
   
   itemCard: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
-    borderRadius: 12,
+    backgroundColor: COLORS.white,
+    borderRadius: RADIUS.card,
     padding: 12,
     marginBottom: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
+    ...SHADOWS.soft,
   },
   itemCardUnavailable: { opacity: 0.6 },
-  itemImage: { width: 60, height: 60, borderRadius: 8, marginRight: 12 },
+  itemImage: { width: 60, height: 60, borderRadius: RADIUS.input, marginRight: 12 },
   placeholderImage: {
-    width: 60, height: 60, borderRadius: 8, marginRight: 12,
+    width: 60, height: 60, borderRadius: RADIUS.input, marginRight: 12,
     backgroundColor: '#f0f0f0', justifyContent: 'center', alignItems: 'center'
   },
   itemInfo: { flex: 1 },
-  itemName: { fontSize: 16, fontWeight: 'bold', color: '#333' },
-  itemPrice: { fontSize: 14, color: '#FF5722', fontWeight: '600', marginTop: 2 },
-  itemDescription: { fontSize: 12, color: '#757575', marginTop: 4 },
+  itemName: { fontSize: 16, fontWeight: 'bold', color: COLORS.text, fontFamily: TYPOGRAPHY.fontFamily },
+  itemPrice: { fontSize: 14, color: COLORS.primary, fontWeight: '600', marginTop: 2 },
+  itemDescription: { fontSize: 12, color: COLORS.textLight, marginTop: 4 },
   
   itemActions: { alignItems: 'flex-end', justifyContent: 'space-between', flexDirection: 'column', gap: 6 },
   switchContainer: { alignItems: 'center', marginBottom: 5 },
-  switchLabel: { fontSize: 10, color: '#757575', marginBottom: 2 },
+  switchLabel: { fontSize: 10, color: COLORS.textLight, marginBottom: 2 },
   editButton: { padding: 8, backgroundColor: '#E3F2FD', borderRadius: 8 },
   deleteButton: { padding: 8, backgroundColor: '#FFF0F0', borderRadius: 8 },
 
@@ -367,25 +362,20 @@ const styles = StyleSheet.create({
     flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end'
   },
   modalContent: {
-    backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    backgroundColor: COLORS.white, borderTopLeftRadius: RADIUS.card, borderTopRightRadius: RADIUS.card,
     padding: 20, maxHeight: '80%'
   },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  modalTitle: { fontSize: 20, fontWeight: 'bold' },
+  modalTitle: { fontSize: 20, fontWeight: 'bold', color: COLORS.text, fontFamily: TYPOGRAPHY.fontFamily },
   modalForm: { marginBottom: 20 },
-  inputLabel: { fontSize: 14, fontWeight: '500', color: '#333', marginBottom: 6, marginTop: 12 },
+  inputLabel: { fontSize: 14, fontWeight: '600', color: COLORS.text, marginBottom: 6, marginTop: 12 },
   input: {
-    borderWidth: 1, borderColor: '#eee', borderRadius: 8, padding: 12, fontSize: 16,
-    backgroundColor: '#f9f9f9'
+    borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.input, padding: 12, fontSize: 16,
+    backgroundColor: COLORS.white
   },
   textArea: { height: 80, textAlignVertical: 'top' },
   formRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20,
-    paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#eee'
-  },
-  submitButton: {
-    backgroundColor: '#4CAF50', padding: 15, borderRadius: 12, alignItems: 'center'
-  },
-  submitButtonDisabled: { backgroundColor: '#a5d6a7' },
-  submitButtonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' }
+    paddingVertical: 10, borderTopWidth: 1, borderTopColor: COLORS.border
+  }
 });

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Button, StyleSheet, Alert, TouchableOpacity } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Alert, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { loginUser } from '../services/authService';
+import AnimatedButton from '../components/AnimatedButton';
+import { COLORS, RADIUS, TYPOGRAPHY } from '../constants/theme';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -16,7 +18,7 @@ export default function Login() {
 
     try {
       await loginUser(email, password);
-      // Navigation is automatically handled by AuthContext
+      router.replace('/');
     } catch (error: any) {
       // Improved error messaging
       let message = error.message;
@@ -45,7 +47,7 @@ export default function Login() {
         onChangeText={setPassword}
         secureTextEntry
       />
-      <Button title="Login" onPress={handleLogin} />
+      <AnimatedButton title="Login" onPress={handleLogin} />
 
       <View style={styles.signupLinkContainer}>
         <Text>Don't have an account? </Text>
@@ -62,28 +64,32 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 20,
     justifyContent: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.background,
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 20,
+    fontSize: 28,
+    fontWeight: '800',
+    marginBottom: 30,
     textAlign: 'center',
+    color: COLORS.dark,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    padding: 12,
-    marginBottom: 15,
-    borderRadius: 8,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.white,
+    padding: 16,
+    marginBottom: 16,
+    borderRadius: RADIUS.input,
+    fontSize: 16,
   },
   signupLinkContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 20,
+    marginTop: 24,
   },
   signupLink: {
-    color: '#007BFF',
+    color: COLORS.primary,
     fontWeight: 'bold',
   },
 });

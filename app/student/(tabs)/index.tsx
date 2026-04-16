@@ -5,6 +5,8 @@ import { db } from '../../../firebaseConfig';
 import MenuItem from '../../../components/MenuItem';
 import { useCart } from '../../../context/CartContext';
 import { useRouter } from 'expo-router';
+import AnimatedButton from '../../../components/AnimatedButton';
+import { COLORS, RADIUS, SHADOWS, TYPOGRAPHY } from '../../../constants/theme';
 
 interface MenuData {
   id: string;
@@ -83,6 +85,8 @@ export default function OrderFoodScreen() {
   return (
     <View style={styles.container}>
       <FlatList
+        bounces={true}
+        overScrollMode="always"
         data={menuItems}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContainer}
@@ -105,12 +109,12 @@ export default function OrderFoodScreen() {
             <Text style={styles.checkoutItems}>{cartItemCount} item{cartItemCount > 1 ? 's' : ''}</Text>
             <Text style={styles.checkoutTotal}>Total: ₹{cartTotal}</Text>
           </View>
-          <TouchableOpacity 
-            style={styles.checkoutButton}
-            onPress={() => router.push('/student/checkout')}
-          >
-            <Text style={styles.checkoutButtonText}>Go to Checkout</Text>
-          </TouchableOpacity>
+          <AnimatedButton 
+            title="Go to Checkout" 
+            onPress={() => router.push('/student/checkout')} 
+            style={{ minWidth: 150 }}
+            textStyle={{ fontSize: 14 }}
+          />
         </View>
       )}
     </View>
@@ -120,7 +124,7 @@ export default function OrderFoodScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: COLORS.background,
   },
   center: {
     flex: 1,
@@ -135,38 +139,25 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.white,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 15,
     borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 8,
+    borderTopColor: COLORS.border,
+    ...SHADOWS.medium,
   },
   checkoutItems: {
     fontSize: 14,
-    color: '#757575',
+    color: COLORS.textLight,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   checkoutTotal: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#333',
-  },
-  checkoutButton: {
-    backgroundColor: '#FF5722',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  checkoutButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
+    color: COLORS.dark,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
 });

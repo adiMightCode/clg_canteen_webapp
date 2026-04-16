@@ -6,12 +6,16 @@ import { db } from '../../../firebaseConfig';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import AnimatedButton from '../../../components/AnimatedButton';
+import { COLORS, RADIUS, TYPOGRAPHY } from '../../../constants/theme';
 
 export default function CheckoutScreen() {
   const { cartItems, getCartTotal, clearCart, updateQuantity } = useCart();
   const { user, name, role } = useAuth();
   const router = useRouter();
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const [deliveryMode, setDeliveryMode] = useState<'pickup' | 'delivery'>('pickup');
+  const [campus, setCampus] = useState<'RG' | 'IG'>('RG');
 
   const totalAmount = getCartTotal();
 
@@ -39,8 +43,13 @@ export default function CheckoutScreen() {
         })),
         totalAmount,
         status: 'pending',
+        paymentStatus: 'pending',
+        paymentDecision: null,
+        paidAt: null,
         timestamp: serverTimestamp(),
-        type: 'dine-in',
+        type: deliveryMode === 'delivery' ? 'delivery' : 'dine-in', // Legacy compat
+        deliveryMode,
+        campus: deliveryMode === 'delivery' ? campus : null,
         userName: name || 'Unknown',
         userRole: role || 'student'
       };
@@ -48,6 +57,8 @@ export default function CheckoutScreen() {
       await addDoc(collection(db, 'orders'), orderData);
       
       clearCart();
+      setDeliveryMode('pickup');
+      setCampus('RG');
       Alert.alert("Success", "Your order has been placed successfully!");
       router.push('/student/orders');
     } catch (error) {
@@ -70,14 +81,14 @@ export default function CheckoutScreen() {
           style={styles.qtyBtn}
           onPress={() => updateQuantity(item.id, -1)}
         >
-          <Ionicons name="remove" size={16} color="#FF5722" />
+          <Ionicons name="remove" size={16} color={COLORS.primary} />
         </TouchableOpacity>
         <Text style={styles.qtyText}>{item.quantity}</Text>
         <TouchableOpacity 
           style={styles.qtyBtn}
           onPress={() => updateQuantity(item.id, 1)}
         >
-          <Ionicons name="add" size={16} color="#FF5722" />
+          <Ionicons name="add" size={16} color={COLORS.primary} />
         </TouchableOpacity>
       </View>
       
@@ -90,12 +101,11 @@ export default function CheckoutScreen() {
       <View style={styles.emptyContainer}>
         <Ionicons name="cart-outline" size={80} color="#ccc" />
         <Text style={styles.emptyText}>Your cart is empty</Text>
-        <TouchableOpacity 
-          style={styles.browseButton}
-          onPress={() => router.push('/student')}
-        >
-          <Text style={styles.browseButtonText}>Browse Menu</Text>
-        </TouchableOpacity>
+        <Text style={styles.emptyText}>Your cart is empty</Text>
+        <AnimatedButton 
+          title="Browse Menu" 
+          onPress={() => router.push('/student')} 
+        />
       </View>
     );
   }
@@ -104,18 +114,63 @@ export default function CheckoutScreen() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Order Summary</Text>
-        <View style={styles.dineInBadge}>
-          <Ionicons name="restaurant" size={14} color="#fff" />
-          <Text style={styles.dineInText}>DINE-IN ONLY</Text>
-        </View>
       </View>
 
       <FlatList
+        bounces={true}
+        overScrollMode="always"
         data={cartItems}
         keyExtractor={(item) => item.id}
         renderItem={renderCartItem}
         contentContainerStyle={styles.listContent}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListFooterComponent={
+          <View style={styles.optionsContainer}>
+            <Text style={styles.sectionTitle}>Delivery Mode</Text>
+            
+            <View style={styles.typeSelectorRow}>
+              <TouchableOpacity
+                style={[styles.typeOption, deliveryMode === 'pickup' && styles.typeOptionSelected]}
+                onPress={() => setDeliveryMode('pickup')}
+              >
+                <Ionicons name="restaurant" size={20} color={deliveryMode === 'pickup' ? '#fff' : COLORS.textLight} />
+                <Text style={[styles.typeOptionText, deliveryMode === 'pickup' && styles.typeOptionTextSelected]}>
+                  Pickup
+                </Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={[styles.typeOption, deliveryMode === 'delivery' && styles.typeOptionSelected]}
+                onPress={() => setDeliveryMode('delivery')}
+              >
+                <Ionicons name="bicycle" size={20} color={deliveryMode === 'delivery' ? '#fff' : COLORS.textLight} />
+                <Text style={[styles.typeOptionText, deliveryMode === 'delivery' && styles.typeOptionTextSelected]}>
+                  Delivery
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {deliveryMode === 'delivery' && (
+              <View style={styles.deliveryInputContainer}>
+                <Text style={styles.sectionTitle}>Campus</Text>
+                <View style={styles.typeSelectorRow}>
+                  <TouchableOpacity
+                    style={[styles.typeOption, campus === 'RG' && styles.typeOptionSelected]}
+                    onPress={() => setCampus('RG')}
+                  >
+                    <Text style={[styles.typeOptionText, campus === 'RG' && styles.typeOptionTextSelected]}>RG</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.typeOption, campus === 'IG' && styles.typeOptionSelected]}
+                    onPress={() => setCampus('IG')}
+                  >
+                    <Text style={[styles.typeOptionText, campus === 'IG' && styles.typeOptionTextSelected]}>IG</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+          </View>
+        }
       />
 
       <View style={styles.footer}>
@@ -124,17 +179,12 @@ export default function CheckoutScreen() {
           <Text style={styles.totalAmount}>₹{totalAmount}</Text>
         </View>
 
-        <TouchableOpacity 
-          style={[styles.confirmButton, isPlacingOrder && styles.disabledButton]}
-          onPress={handlePlaceOrder}
+        <AnimatedButton 
+          title="Confirm Order" 
+          onPress={handlePlaceOrder} 
+          loading={isPlacingOrder} 
           disabled={isPlacingOrder}
-        >
-          {isPlacingOrder ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.confirmButtonText}>Confirm Order</Text>
-          )}
-        </TouchableOpacity>
+        />
       </View>
     </View>
   );
@@ -143,7 +193,7 @@ export default function CheckoutScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: COLORS.background,
   },
   emptyContainer: {
     flex: 1,
@@ -153,51 +203,65 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 18,
-    color: '#757575',
+    color: COLORS.textLight,
     marginTop: 15,
     marginBottom: 25,
-  },
-  browseButton: {
-    backgroundColor: '#FF5722',
-    paddingHorizontal: 30,
-    paddingVertical: 12,
-    borderRadius: 25,
-  },
-  browseButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  header: {
-    padding: 20,
-    backgroundColor: '#fff',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-  },
-  dineInBadge: {
-    backgroundColor: '#4CAF50',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
-    gap: 4,
-  },
-  dineInText: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: 'bold',
+    color: COLORS.text,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   listContent: {
     padding: 15,
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.background,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 15,
+    color: '#333',
+  },
+  optionsContainer: {
+    marginTop: 20,
+    paddingTop: 20,
+    borderTopWidth: 1,
+    borderTopColor: '#eee',
+  },
+  typeSelectorRow: {
+    flexDirection: 'row',
+    gap: 15,
+    marginBottom: 20,
+  },
+  typeOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.input,
+    backgroundColor: COLORS.white,
+    gap: 8,
+  },
+  typeOptionSelected: {
+    backgroundColor: COLORS.secondary,
+    borderColor: COLORS.secondary,
+  },
+  typeOptionText: {
+    fontSize: 16,
+    color: COLORS.textLight,
+    fontWeight: '600',
+  },
+  typeOptionTextSelected: {
+    color: '#fff',
+    fontWeight: '700',
+  },
+  deliveryInputContainer: {
+    marginTop: 5,
   },
   cartItem: {
     flexDirection: 'row',
@@ -214,7 +278,7 @@ const styles = StyleSheet.create({
   },
   itemPrice: {
     fontSize: 14,
-    color: '#757575',
+    color: COLORS.textLight,
     marginTop: 4,
   },
   quantityControls: {
@@ -224,14 +288,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   qtyBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#FF5722',
+    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFF5F2',
+    backgroundColor: COLORS.white,
   },
   qtyText: {
     fontSize: 16,
@@ -247,13 +311,13 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: 1,
-    backgroundColor: '#eee',
+    backgroundColor: COLORS.border,
   },
   footer: {
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.white,
     padding: 20,
     borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
+    borderTopColor: COLORS.border,
     paddingBottom: 30,
   },
   totalRow: {
@@ -264,25 +328,11 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 18,
-    color: '#757575',
+    color: COLORS.textLight,
   },
   totalAmount: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
-  },
-  confirmButton: {
-    backgroundColor: '#FF5722',
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  disabledButton: {
-    backgroundColor: '#ffaa91',
-  },
-  confirmButtonText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
+    color: COLORS.primary,
   },
 });

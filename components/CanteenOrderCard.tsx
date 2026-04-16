@@ -2,6 +2,10 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import UserBadge from './UserBadge';
+import AnimatedCard from './AnimatedCard';
+import StatusBadge from './StatusBadge';
+import AnimatedButton from './AnimatedButton';
+import { COLORS, TYPOGRAPHY } from '../constants/theme';
 
 interface OrderItem {
   name: string;
@@ -16,18 +20,26 @@ interface CanteenOrderCardProps {
   totalAmount: number;
   status: string;
   timestamp: any;
-  type: string;
+  type?: string;
   roomNumber?: string;
   userName?: string;
   userRole?: string;
+  deliveryMode?: string;
+  campus?: string;
+  paymentStatus?: string;
+  paymentDecision?: 'paid' | 'unpaid' | null;
+  paidAt?: any;
   onAccept: (id: string) => void;
   onDecline: (id: string) => void;
   onReady: (id: string) => void;
+  onPaymentDecision?: (id: string, decision: 'paid' | 'unpaid') => void;
+  onSettlePayment?: (id: string) => void;
 }
 
 export default function CanteenOrderCard({ 
   id, userId, items, totalAmount, status, timestamp, type, roomNumber, userName, userRole,
-  onAccept, onDecline, onReady 
+  deliveryMode, campus, paymentStatus = 'pending', paymentDecision = null, paidAt = null,
+  onAccept, onDecline, onReady, onPaymentDecision, onSettlePayment
 }: CanteenOrderCardProps) {
 
   const formatDate = (timestamp: any) => {
@@ -36,20 +48,24 @@ export default function CanteenOrderCard({
     return date.toLocaleString();
   };
 
-  const getStatusColor = () => {
-    switch (status.toLowerCase()) {
-      case 'pending': return '#FFA000';
-      case 'accepted': return '#2196F3';
-      case 'cooking': return '#2196F3';
-      case 'ready': return '#4CAF50';
-      case 'declined': return '#F44336';
-      case 'cancelled': return '#F44336';
-      default: return '#757575';
-    }
+  // Determine effective delivery info
+  const effectiveMode = deliveryMode || type || 'pickup';
+  const modeText = effectiveMode.toUpperCase();
+  const campusText = campus ? ` (Campus: ${campus})` : '';
+  const roomText = roomNumber ? ` (Room: ${roomNumber})` : '';
+  
+  // Format Payment display
+  const isPaid = paymentStatus.toLowerCase() === 'paid';
+  const showPaymentWarning = paymentDecision === 'unpaid' && !isPaid;
+
+  const getPaidAtText = () => {
+    if (!paidAt) return '';
+    const date = paidAt?.toDate ? paidAt.toDate() : new Date(paidAt);
+    return date.toLocaleString();
   };
 
   return (
-    <View style={styles.card}>
+    <AnimatedCard style={styles.cardContainer}>
       <View style={styles.header}>
         <View>
           <Text style={styles.orderId}>Order #{id.slice(-6).toUpperCase()}</Text>
@@ -62,8 +78,9 @@ export default function CanteenOrderCard({
           )}
           <Text style={styles.date}>{formatDate(timestamp)}</Text>
         </View>
-        <View style={[styles.statusBadge, { backgroundColor: getStatusColor() }]}>
-          <Text style={styles.statusText}>{status.toUpperCase()}</Text>
+        <View style={{ alignItems: 'flex-end', gap: 6 }}>
+          <StatusBadge status={status} />
+          <StatusBadge status={isPaid ? 'PAID' : 'PENDING PAY'} type="payment" />
         </View>
       </View>
 
@@ -80,10 +97,9 @@ export default function CanteenOrderCard({
       <View style={styles.divider} />
 
       <View style={styles.footer}>
-        <View>
+        <View style={{ flex: 1 }}>
           <Text style={styles.typeText}>
-            Type: {type.toUpperCase()}
-            {type.toLowerCase() === 'delivery' && roomNumber ? ` (Room: ${roomNumber})` : ''}
+            Mode: {modeText}{effectiveMode === 'delivery' ? `${campusText}${roomText}` : ''}
           </Text>
           <Text style={styles.totalText}>Total: ₹{totalAmount}</Text>
         </View>
@@ -92,63 +108,104 @@ export default function CanteenOrderCard({
       {/* Action Buttons based on Status */}
       {status === 'pending' && (
         <View style={styles.actionRow}>
-          <TouchableOpacity 
-            style={[styles.actionButton, styles.declineButton]} 
-            onPress={() => onDecline(id)}
-          >
-            <Ionicons name="close" size={18} color="#fff" />
-            <Text style={styles.actionButtonText}>Decline</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.actionButton, styles.acceptButton]} 
-            onPress={() => onAccept(id)}
-          >
-            <Ionicons name="checkmark" size={18} color="#fff" />
-            <Text style={styles.actionButtonText}>Accept</Text>
-          </TouchableOpacity>
+          <AnimatedButton 
+            title="Decline" 
+            variant="danger" 
+            onPress={() => onDecline(id)} 
+            style={{ flex: 1 }}
+          />
+          <AnimatedButton 
+            title="Accept" 
+            variant="primary" 
+            onPress={() => onAccept(id)} 
+            style={{ flex: 1 }}
+          />
         </View>
       )}
 
       {status === 'cooking' && (
         <View style={styles.actionRow}>
           <View style={styles.cookingBadge}>
-            <Ionicons name="bonfire-outline" size={18} color="#FF9800" />
+            <Ionicons name="bonfire-outline" size={18} color={COLORS.warning} />
             <Text style={styles.cookingText}>Cooking</Text>
           </View>
-          <TouchableOpacity 
-            style={[styles.actionButton, styles.readyButton]} 
-            onPress={() => onReady(id)}
-          >
-            <Ionicons name="restaurant" size={18} color="#fff" />
-            <Text style={styles.actionButtonText}>Mark as Ready</Text>
-          </TouchableOpacity>
+          <AnimatedButton 
+            title="Mark as Ready" 
+            variant="success" 
+            onPress={() => onReady(id)} 
+            style={{ flex: 1 }}
+          />
         </View>
       )}
 
-      {(status === 'ready' || status === 'declined' || status === 'cancelled' || status === 'completed') && (
-        <View style={[styles.readOnlyContainer, status === 'declined' || status === 'cancelled' ? styles.readOnlyRed : styles.readOnlyGreen]}>
-          <Text style={[styles.readOnlyText, status === 'declined' || status === 'cancelled' ? styles.readOnlyTextRed : styles.readOnlyTextGreen]}>
-            {status === 'ready' ? 'Ready for Pickup/Delivery' : `Order ${status}`}
+      {/* Post-Ready Payment Decision (Dashboard) */}
+      {status === 'ready' && paymentDecision === null && onPaymentDecision && (
+        <View style={styles.decisionContainer}>
+          <Text style={styles.decisionTitle}>Payment Status?</Text>
+          <View style={styles.actionRow}>
+            <AnimatedButton 
+              title="Unpaid" 
+              variant="secondary" 
+              onPress={() => onPaymentDecision(id, 'unpaid')} 
+              style={{ flex: 1 }}
+            />
+            <AnimatedButton 
+              title="Paid" 
+              variant="success" 
+              onPress={() => onPaymentDecision(id, 'paid')} 
+              style={{ flex: 1 }}
+            />
+          </View>
+        </View>
+      )}
+
+      {/* History Views */}
+      {(status === 'declined' || status === 'cancelled') && (
+        <View style={[styles.readOnlyContainer, styles.readOnlyRed]}>
+          <Text style={[styles.readOnlyText, styles.readOnlyTextRed]}>
+            Order {status}
           </Text>
         </View>
       )}
+
+      {(status === 'ready' || status === 'completed') && paymentDecision !== null && (
+        <View style={{ marginTop: 10 }}>
+          {isPaid ? (
+            <View style={[styles.readOnlyContainer, { backgroundColor: '#E8F5E9' }]}>
+              <Text style={[styles.readOnlyText, { color: COLORS.success }]}>
+                Paid on: {getPaidAtText()}
+              </Text>
+            </View>
+          ) : (
+            <View style={[styles.readOnlyContainer, { backgroundColor: '#FFF3E0' }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                <Text style={[styles.readOnlyText, { color: COLORS.warning }]}>
+                  Payment Pending
+                </Text>
+                {onSettlePayment && (
+                  <AnimatedButton 
+                    title="Mark as Paid" 
+                    variant="success" 
+                    onPress={() => onSettlePayment(id)} 
+                    style={styles.settleButtonOverride}
+                    textStyle={{ fontSize: 12 }}
+                  />
+                )}
+              </View>
+            </View>
+          )}
+        </View>
+      )}
       
-    </View>
+    </AnimatedCard>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
+  cardContainer: {
     marginHorizontal: 15,
     marginVertical: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    padding: 16,
   },
   header: {
     flexDirection: 'row',
@@ -167,22 +224,12 @@ const styles = StyleSheet.create({
   },
   date: {
     fontSize: 12,
-    color: '#757575',
+    color: COLORS.textLight,
     marginTop: 2,
-  },
-  statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statusText: {
-    color: '#fff',
-    fontSize: 10,
-    fontWeight: 'bold',
   },
   divider: {
     height: 1,
-    backgroundColor: '#eee',
+    backgroundColor: COLORS.border,
     marginVertical: 12,
   },
   itemList: {
@@ -206,13 +253,29 @@ const styles = StyleSheet.create({
   typeText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
+    color: COLORS.text,
     marginBottom: 2,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   totalText: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#FF5722',
+    color: COLORS.primary,
+    fontFamily: TYPOGRAPHY.fontFamily,
+  },
+  decisionContainer: {
+    marginTop: 15,
+    paddingTop: 15,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  decisionTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    marginBottom: 5,
+    textAlign: 'center',
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   actionRow: {
     flexDirection: 'row',
@@ -220,67 +283,44 @@ const styles = StyleSheet.create({
     marginTop: 10,
     alignItems: 'center',
   },
-  actionButton: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: 8,
-    gap: 6,
-  },
-  acceptButton: {
-    backgroundColor: '#2196F3', // Primary/Neutral color instead of green
-  },
-  declineButton: {
-    backgroundColor: '#F44336',
-  },
-  readyButton: {
-    backgroundColor: '#4CAF50', // Green for readiness
-  },
-  actionButtonText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 14,
-  },
   cookingBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFF3E0',
     paddingHorizontal: 12,
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: 14,
     gap: 6,
     flex: 1,
     justifyContent: 'center',
   },
   cookingText: {
-    color: '#FF9800',
+    color: COLORS.warning,
     fontWeight: 'bold',
     fontSize: 14,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   readOnlyContainer: {
     marginTop: 10,
-    paddingVertical: 10,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  readOnlyGreen: {
-    backgroundColor: '#E8F5E9',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    alignItems: 'flex-start',
   },
   readOnlyText: {
-    fontWeight: '500',
+    fontWeight: '600',
     fontSize: 14,
-  },
-  readOnlyTextGreen: {
-    color: '#4CAF50',
-    fontWeight: 'bold',
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   readOnlyRed: {
     backgroundColor: '#FFEBEE',
   },
   readOnlyTextRed: {
-    color: '#F44336',
+    color: COLORS.danger,
     fontWeight: 'bold',
+  },
+  settleButtonOverride: {
+    height: 36,
+    paddingHorizontal: 16,
   }
 });

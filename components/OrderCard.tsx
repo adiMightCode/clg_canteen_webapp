@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import UserBadge from './UserBadge';
+import AnimatedCard from './AnimatedCard';
+import StatusBadge from './StatusBadge';
+import AnimatedButton from './AnimatedButton';
+import { COLORS, TYPOGRAPHY } from '../constants/theme';
 
 interface OrderItem {
   name: string;
@@ -14,14 +19,22 @@ interface OrderCardProps {
   totalAmount: number;
   status: string;
   timestamp: any;
-  type: string;
+  type?: string;
   roomNumber?: string;
   userName?: string;
   userRole?: string;
+  deliveryMode?: string;
+  campus?: string;
+  paymentStatus?: string;
+  paymentDecision?: 'paid' | 'unpaid' | null;
+  paidAt?: any;
   onCancel?: (id: string) => void;
 }
 
-export default function OrderCard({ id, items, totalAmount, status, timestamp, type, roomNumber, userName, userRole, onCancel }: OrderCardProps) {
+export default function OrderCard({ 
+  id, items, totalAmount, status, timestamp, type, roomNumber, userName, userRole, 
+  deliveryMode, campus, paymentStatus = 'pending', paymentDecision = null, paidAt = null, onCancel 
+}: OrderCardProps) {
   const [canCancel, setCanCancel] = useState(false);
 
   useEffect(() => {
@@ -55,22 +68,23 @@ export default function OrderCard({ id, items, totalAmount, status, timestamp, t
     return date.toLocaleString();
   };
 
-  const getStatusColor = () => {
-    switch (status.toLowerCase()) {
-      case 'pending': return '#FFA000';
-      case 'accepted': return '#2196F3';
-      case 'preparing': return '#2196F3';
-      case 'cooking': return '#2196F3';
-      case 'ready': return '#4CAF50';
-      case 'completed': return '#4CAF50';
-      case 'cancelled': return '#F44336';
-      case 'declined': return '#F44336';
-      default: return '#757575';
-    }
+  // Determine effective delivery info
+  const effectiveMode = deliveryMode || type || 'pickup';
+  const modeText = effectiveMode.toUpperCase();
+  const campusText = campus ? ` (Campus: ${campus})` : '';
+  const roomText = roomNumber ? ` (Room: ${roomNumber})` : '';
+  
+  // Format Payment display
+  const isPaid = paymentStatus.toLowerCase() === 'paid';
+
+  const getPaidAtText = () => {
+    if (!paidAt) return '';
+    const date = paidAt?.toDate ? paidAt.toDate() : new Date(paidAt);
+    return date.toLocaleString();
   };
 
   return (
-    <View style={styles.card}>
+    <AnimatedCard style={styles.cardContainer}>
       <View style={styles.header}>
         <View>
           <Text style={styles.orderId}>Order #{id.slice(-6).toUpperCase()}</Text>
@@ -81,8 +95,9 @@ export default function OrderCard({ id, items, totalAmount, status, timestamp, t
           )}
           <Text style={styles.date}>{formatDate(timestamp)}</Text>
         </View>
-        <View style={[styles.statusBadge, { backgroundColor: getStatusColor() }]}>
-          <Text style={styles.statusText}>{status.toUpperCase()}</Text>
+        <View style={{ alignItems: 'flex-end', gap: 6 }}>
+          <StatusBadge status={status} />
+          <StatusBadge status={isPaid ? 'PAID' : 'PENDING PAY'} type="payment" />
         </View>
       </View>
 
@@ -102,42 +117,62 @@ export default function OrderCard({ id, items, totalAmount, status, timestamp, t
       <View style={styles.footer}>
         <View>
           <Text style={styles.typeText}>
-            Type: {type.toUpperCase()}
-            {type.toLowerCase() === 'delivery' && roomNumber ? ` (Room: ${roomNumber})` : ''}
+            Mode: {modeText}{effectiveMode === 'delivery' ? `${campusText}${roomText}` : ''}
           </Text>
           <Text style={styles.totalText}>Total: ₹{totalAmount}</Text>
         </View>
         
         {canCancel && onCancel && (
-          <TouchableOpacity 
-            style={styles.cancelButton}
-            onPress={() => onCancel(id)}
-          >
-            <Text style={styles.cancelText}>Cancel Order</Text>
-          </TouchableOpacity>
+          <AnimatedButton 
+            title="Cancel" 
+            variant="danger" 
+            onPress={() => onCancel(id)} 
+            style={styles.cancelButtonOverride}
+            textStyle={{ fontSize: 13 }}
+          />
         )}
       </View>
-    </View>
+
+      {/* History Views */}
+      {(status === 'declined' || status === 'cancelled') && (
+        <View style={[styles.readOnlyContainer, { backgroundColor: '#FFEBEE' }]}>
+          <Text style={[styles.readOnlyText, { color: COLORS.danger }]}>
+            Order {status}
+          </Text>
+        </View>
+      )}
+
+      {(status === 'ready' || status === 'completed') && paymentDecision !== null && (
+        <View style={{ marginTop: 10 }}>
+          {isPaid ? (
+            <View style={[styles.readOnlyContainer, { backgroundColor: '#E8F5E9' }]}>
+              <Text style={[styles.readOnlyText, { color: COLORS.success }]}>
+                Paid on: {getPaidAtText()}
+              </Text>
+            </View>
+          ) : (
+            <View style={[styles.readOnlyContainer, { backgroundColor: '#FFF3E0' }]}>
+              <Text style={[styles.readOnlyText, { color: COLORS.warning }]}>
+                Payment Pending
+              </Text>
+            </View>
+          )}
+        </View>
+      )}
+    </AnimatedCard>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
+  cardContainer: {
     marginHorizontal: 15,
     marginVertical: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    padding: 16,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   orderId: {
     fontSize: 16,
@@ -146,22 +181,12 @@ const styles = StyleSheet.create({
   },
   date: {
     fontSize: 12,
-    color: '#757575',
+    color: COLORS.textLight,
     marginTop: 2,
-  },
-  statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statusText: {
-    color: '#fff',
-    fontSize: 10,
-    fontWeight: 'bold',
   },
   divider: {
     height: 1,
-    backgroundColor: '#eee',
+    backgroundColor: COLORS.border,
     marginVertical: 12,
   },
   itemList: {
@@ -188,25 +213,30 @@ const styles = StyleSheet.create({
   },
   typeText: {
     fontSize: 12,
-    color: '#757575',
+    color: COLORS.textLight,
     marginBottom: 4,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   totalText: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#333',
+    color: COLORS.primary,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
-  cancelButton: {
-    backgroundColor: '#FFF0F0',
-    borderWidth: 1,
-    borderColor: '#FF3B30',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
+  cancelButtonOverride: {
+    height: 38,
+    paddingHorizontal: 16,
   },
-  cancelText: {
-    color: '#FF3B30',
-    fontSize: 12,
-    fontWeight: 'bold',
+  readOnlyContainer: {
+    marginTop: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    alignItems: 'flex-start',
   },
+  readOnlyText: {
+    fontWeight: '600',
+    fontSize: 14,
+    fontFamily: TYPOGRAPHY.fontFamily,
+  }
 });

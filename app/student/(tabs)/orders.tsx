@@ -5,6 +5,7 @@ import { db } from '../../../firebaseConfig';
 import { useAuth } from '../../../context/AuthContext';
 import OrderCard from '../../../components/OrderCard';
 import { Ionicons } from '@expo/vector-icons';
+import { COLORS, TYPOGRAPHY } from '../../../constants/theme';
 
 interface OrderData {
   id: string;
@@ -15,6 +16,11 @@ interface OrderData {
   type: string;
   userName?: string;
   userRole?: string;
+  paymentStatus?: string;
+  deliveryMode?: string;
+  campus?: string;
+  paymentDecision?: 'paid' | 'unpaid' | null;
+  paidAt?: any;
 }
 
 export default function OrdersScreen() {
@@ -46,7 +52,12 @@ export default function OrdersScreen() {
           timestamp: data.timestamp,
           type: data.type || 'dine-in',
           userName: data.userName,
-          userRole: data.userRole
+          userRole: data.userRole,
+          paymentStatus: data.paymentStatus || 'pending',
+          deliveryMode: data.deliveryMode,
+          campus: data.campus,
+          paymentDecision: data.paymentDecision || null,
+          paidAt: data.paidAt || null
         });
       });
       // Sort locally descending
@@ -125,9 +136,23 @@ export default function OrdersScreen() {
     );
   }
 
+  const unpaidTotal = orders.reduce((sum, order) => {
+    const isIntentionallyUnpaid = order.paymentDecision === 'unpaid' && order.paymentStatus === 'pending';
+    const isValidForPayment = order.status !== 'cancelled' && order.status !== 'declined';
+    return sum + (isIntentionallyUnpaid && isValidForPayment ? order.totalAmount : 0);
+  }, 0);
+
   return (
     <View style={styles.container}>
+      {unpaidTotal > 0 && (
+        <View style={styles.banner}>
+          <Text style={styles.bannerText}>⚠️ Pending Payment: ₹{unpaidTotal}</Text>
+        </View>
+      )}
+
       <FlatList
+        bounces={true}
+        overScrollMode="always"
         data={orders}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
@@ -141,6 +166,11 @@ export default function OrdersScreen() {
             type={item.type}
             userName={item.userName}
             userRole={item.userRole}
+            paymentStatus={item.paymentStatus}
+            deliveryMode={item.deliveryMode}
+            campus={item.campus}
+            paymentDecision={item.paymentDecision}
+            paidAt={item.paidAt}
             onCancel={handleCancelOrder}
           />
         )}
@@ -152,7 +182,7 @@ export default function OrdersScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: COLORS.background,
   },
   center: {
     flex: 1,
@@ -167,11 +197,30 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 18,
-    color: '#757575',
+    color: COLORS.textLight,
     marginTop: 15,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   listContent: {
     paddingVertical: 10,
     paddingBottom: 30,
+  },
+  banner: {
+    backgroundColor: '#FFEBEE',
+    padding: 15,
+    marginHorizontal: 15,
+    marginTop: 15,
+    borderRadius: 12, // match new radiuses
+    borderWidth: 1,
+    borderColor: COLORS.danger,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bannerText: {
+    color: COLORS.danger,
+    fontWeight: 'bold',
+    fontSize: 14,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
 });

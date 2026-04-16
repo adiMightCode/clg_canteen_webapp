@@ -5,6 +5,8 @@ import { useAuth } from '../../context/AuthContext';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebaseConfig';
 import UserBadge from '../../components/UserBadge';
+import AnimatedButton from '../../components/AnimatedButton';
+import { COLORS, RADIUS, TYPOGRAPHY, SHADOWS } from '../../constants/theme';
 
 export default function TeacherSettings() {
   const { user, name, phone, role } = useAuth();
@@ -48,7 +50,7 @@ export default function TeacherSettings() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content} bounces={true} overScrollMode="always">
       <View style={styles.header}>
         <UserBadge name={name || 'Unknown'} role={role || 'teacher'} />
         <Text style={styles.emailText}>{user?.email}</Text>
@@ -74,74 +76,51 @@ export default function TeacherSettings() {
         />
       </View>
 
-      <TouchableOpacity 
-        style={[styles.saveButton, isSubmitting && styles.disabledButton]}
-        onPress={handleSave}
+      <AnimatedButton 
+        title="Update Profile" 
+        variant="success" 
+        onPress={handleSave} 
+        loading={isSubmitting} 
         disabled={isSubmitting}
-      >
-        {isSubmitting ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.saveButtonText}>Update Profile</Text>
-        )}
-      </TouchableOpacity>
+      />
 
       <View style={styles.divider} />
 
-      <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-        <Text style={styles.logoutButtonText}>Logout Account</Text>
-      </TouchableOpacity>
+      <AnimatedButton 
+        title="Logout Account" 
+        variant="danger" 
+        onPress={handleLogout} 
+      />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F5F5F5' },
+  container: { flex: 1, backgroundColor: COLORS.background },
   content: { padding: 20 },
   header: {
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.white,
     padding: 20,
-    borderRadius: 12,
+    borderRadius: RADIUS.card,
     alignItems: 'center',
     marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
+    ...SHADOWS.soft,
   },
   emailText: {
     marginTop: 8,
-    color: '#757575',
+    color: COLORS.textLight,
     fontSize: 14,
+    fontFamily: TYPOGRAPHY.fontFamily,
   },
   formGroup: { marginBottom: 16 },
-  label: { fontSize: 14, fontWeight: '600', color: '#333', marginBottom: 6 },
+  label: { fontSize: 14, fontWeight: '600', color: COLORS.text, marginBottom: 8, fontFamily: TYPOGRAPHY.fontFamily },
   input: {
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 8,
-    padding: 12,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.input,
+    padding: 16,
     fontSize: 16,
   },
-  saveButton: {
-    backgroundColor: '#4CAF50',
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 10,
-  },
-  disabledButton: { backgroundColor: '#A5D6A7' },
-  saveButtonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
-  divider: { height: 1, backgroundColor: '#E0E0E0', marginVertical: 24 },
-  logoutButton: {
-    backgroundColor: '#FFF0F0',
-    borderWidth: 1,
-    borderColor: '#F44336',
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  logoutButtonText: { color: '#F44336', fontSize: 16, fontWeight: 'bold' },
+  divider: { height: 1, backgroundColor: COLORS.border, marginVertical: 24 },
 });
